@@ -85,7 +85,6 @@ def merge_accepted(
                     for item in read_jsonl(rejected_path):
                         unresolved[str(item.get("reason", "unknown"))] += 1
 
-    total_target = sum(FINAL_CATEGORY_COUNTS.values())
     if len(merged) >= 800:
         recommendation = "Enough accepted rows for mix/build; proceed to make_v0_4_instruction_lite_mix.py."
     elif len(merged) >= 500:

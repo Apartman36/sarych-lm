@@ -14,6 +14,8 @@ def _load_metrics(eval_dir: Path) -> dict[str, Any]:
     metrics_path = eval_dir / "metrics.json"
     if not metrics_path.exists():
         summary_path = eval_dir / "summary.json"
+        if not summary_path.exists():
+            raise FileNotFoundError(f"Neither metrics.json nor summary.json found in {eval_dir}")
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         return dict(summary["metrics"]["strict"])
     return json.loads(metrics_path.read_text(encoding="utf-8"))
@@ -94,7 +96,7 @@ def _write_markdown(path: Path, result: dict[str, Any]) -> None:
     for flag, count in Counter(result["combined_flag_counts"]).most_common(20):
         lines.append(f"- {flag}: {count}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def parse_args() -> argparse.Namespace:

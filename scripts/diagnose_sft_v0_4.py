@@ -15,8 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sarych.checkpoint import load_checkpoint
-from sarych.config import model_config_from_dict
+from sarych.checkpoint import load_model_from_checkpoint
 from sarych.model import SarychLM
 from sarych.sft import ASSISTANT_MARKER, EOT_TOKEN, IGNORE_INDEX, build_sft_features, format_instruct_prompt, format_sft_text
 from sarych.tokenizer_bpe import SarychBPETokenizer
@@ -174,9 +173,11 @@ def run_diagnostics(args: argparse.Namespace) -> dict[str, Any]:
     checkpoint_path = args.sft_checkpoint or args.base_checkpoint
     if checkpoint_path:
         device = choose_device(args.device)
-        checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
-        model = SarychLM(model_config_from_dict(checkpoint["config"])).to(device)
-        load_checkpoint(checkpoint_path, model=model, optimizer=None, map_location=device, restore_rng=False)
+        model, _ = load_model_from_checkpoint(
+            checkpoint_path,
+            map_location=device,
+            allow_unsafe_legacy=getattr(args, "allow_unsafe_checkpoint", False),
+        )
         probe_rows = train_rows[: args.probe_prompts] + val_rows[: args.probe_prompts]
         report["checkpoint_next_token_diagnostics"] = _topk_after_prompt(
             model=model,
@@ -201,6 +202,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--probe-prompts", type=int, default=5)
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--allow-unsafe-checkpoint",
+        action="store_true",
+        help="Opt in to loading trusted legacy checkpoints that require weights_only=False.",
+    )
     return parser.parse_args()
 
 

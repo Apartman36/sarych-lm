@@ -179,7 +179,7 @@ Each JSONL record includes step, train loss, validation loss when evaluated, lea
 SARYCH-LM does not generate Xiaomi data itself. Put manually generated examples outside this repository:
 
 ```text
-C:\Users\hustlePC\PycharmProjects\sft-examples
+../sft-examples
 ```
 
 Expected external layout:
@@ -204,7 +204,7 @@ python scripts/make_sft_seed_prompts.py \
   --profile v0_4_child_simple \
   --seed 1337 \
   --shard-size 1000 \
-  --out-dir /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/seeds/shards
+  --out-dir ../sft-examples/seeds/shards
 ```
 
 Use `prompts/xiaomi_sft_from_seeds_v1.md` manually with OpenCode/Xiaomi for each shard. SARYCH-LM must not call Xiaomi/OpenCode directly.
@@ -213,21 +213,21 @@ Merge and analyze generated raw shards:
 
 ```bash
 python scripts/merge_sft_shards.py \
-  --input-dir /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/shards \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_10000_seeded.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/sft_10000_seeded_merge_manifest.json
+  --input-dir ../sft-examples/raw/shards \
+  --out ../sft-examples/raw/sft_10000_seeded.jsonl \
+  --manifest ../sft-examples/manifests/sft_10000_seeded_merge_manifest.json
 
 python scripts/analyze_sft_jsonl.py \
-  /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_10000_seeded.jsonl \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/sft_10000_seeded_analysis.json
+  ../sft-examples/raw/sft_10000_seeded.jsonl \
+  --out ../sft-examples/manifests/sft_10000_seeded_analysis.json
 ```
 
 Build filtered train/val splits:
 
 ```bash
 python scripts/build_sft_dataset.py \
-  --raw /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_10000_seeded.jsonl \
-  --scored /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/scored/sft_10000_scores.jsonl \
+  --raw ../sft-examples/raw/sft_10000_seeded.jsonl \
+  --scored ../sft-examples/scored/sft_10000_scores.jsonl \
   --tokenizer data/tokenizers/sarych_bpe_8192_tinystories.json \
   --train-out data/xiaomi/processed/sft/train.jsonl \
   --val-out data/xiaomi/processed/sft/val.jsonl \
@@ -347,13 +347,13 @@ Prefer the data factory over one-shot 1500-row teacher prompts. See `docs/instru
 
 ```bash
 python scripts/run_instruction_lite_factory.py prepare-shards \
-  --seeds /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/seeds/instruction_lite_v0_4_seeds.jsonl \
-  --out-dir /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/factory/instruction_lite_v0_4 \
+  --seeds ../sft-examples/seeds/instruction_lite_v0_4_seeds.jsonl \
+  --out-dir ../sft-examples/factory/instruction_lite_v0_4 \
   --shard-size 100 --seed 1337
 
 # After placing teacher outputs in shards/raw/
 python scripts/run_instruction_lite_factory.py validate-shards \
-  --factory-dir /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/factory/instruction_lite_v0_4
+  --factory-dir ../sft-examples/factory/instruction_lite_v0_4
 ```
 
 Create external-teacher seeds:
@@ -368,10 +368,10 @@ Validate imported teacher rows:
 
 ```bash
 python scripts/validate_instruction_lite_sft.py \
-  --input /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/instruction_lite_v0_4.jsonl \
-  --accepted /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/processed/instruction_lite_v0_4_accepted.jsonl \
-  --rejected /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/rejected/instruction_lite_v0_4_rejected.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/instruction_lite_v0_4_manifest.json \
+  --input ../sft-examples/raw/instruction_lite_v0_4.jsonl \
+  --accepted ../sft-examples/processed/instruction_lite_v0_4_accepted.jsonl \
+  --rejected ../sft-examples/rejected/instruction_lite_v0_4_rejected.jsonl \
+  --manifest ../sft-examples/manifests/instruction_lite_v0_4_manifest.json \
   --strictness standard
 ```
 
@@ -422,7 +422,7 @@ From PowerShell in the Windows project folder:
 From WSL:
 
 ```bash
-bash /mnt/c/Users/hustlePC/PycharmProjects/sarych-lm/scripts/sync_to_wsl.sh
+bash ./scripts/sync_to_wsl.sh
 ```
 
 The sync scripts exclude heavy and generated artifacts. They do not delete WSL checkpoints.

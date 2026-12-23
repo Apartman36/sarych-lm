@@ -144,10 +144,10 @@ Validate teacher output (single file or post-factory merge):
 
 ```bash
 python scripts/validate_instruction_lite_sft.py \
-  --input /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/instruction_lite_v0_4.jsonl \
-  --accepted /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/processed/instruction_lite_v0_4_accepted.jsonl \
-  --rejected /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/rejected/instruction_lite_v0_4_rejected.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/instruction_lite_v0_4_manifest.json \
+  --input ../sft-examples/raw/instruction_lite_v0_4.jsonl \
+  --accepted ../sft-examples/processed/instruction_lite_v0_4_accepted.jsonl \
+  --rejected ../sft-examples/rejected/instruction_lite_v0_4_rejected.jsonl \
+  --manifest ../sft-examples/manifests/instruction_lite_v0_4_manifest.json \
   --strictness standard
 ```
 
@@ -162,10 +162,10 @@ Create the experiment mix:
 ```bash
 python scripts/make_v0_4_instruction_lite_mix.py \
   --replay data/xiaomi/processed/replay/tinystories_replay_sft_v0_4.jsonl \
-  --instruction-lite /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/processed/instruction_lite_v0_4_accepted.jsonl \
-  --everyday /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/everyday_single_sft_v0_4.jsonl \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/mixed_instruction_lite_v0_4.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/mixed_instruction_lite_v0_4_manifest.json \
+  --instruction-lite ../sft-examples/processed/instruction_lite_v0_4_accepted.jsonl \
+  --everyday ../sft-examples/public_converted/everyday_single_sft_v0_4.jsonl \
+  --out ../sft-examples/public_converted/mixed_instruction_lite_v0_4.jsonl \
+  --manifest ../sft-examples/manifests/mixed_instruction_lite_v0_4_manifest.json \
   --replay-cap 900 \
   --instruction-lite-cap 1500 \
   --everyday-cap 400 \
@@ -180,7 +180,7 @@ Build final SFT train/val splits with replay flags:
 
 ```bash
 python scripts/build_sft_dataset.py \
-  --raw /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/mixed_instruction_lite_v0_4.jsonl \
+  --raw ../sft-examples/public_converted/mixed_instruction_lite_v0_4.jsonl \
   --tokenizer data/tokenizers/sarych_bpe_8192_tinystories.json \
   --train-out data/xiaomi/processed/sft/train.jsonl \
   --val-out data/xiaomi/processed/sft/val.jsonl \

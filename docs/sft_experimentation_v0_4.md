@@ -34,9 +34,9 @@ Convert Dolly-lite from the already downloaded local raw file:
 
 ```bash
 python scripts/convert_dolly_lite_to_sft.py \
-  --input /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_raw/dolly_15k_train.jsonl \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/dolly_lite_sft_v0_4.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/dolly_lite_sft_v0_4_manifest.json
+  --input ../sft-examples/public_raw/dolly_15k_train.jsonl \
+  --out ../sft-examples/public_converted/dolly_lite_sft_v0_4.jsonl \
+  --manifest ../sft-examples/manifests/dolly_lite_sft_v0_4_manifest.json
 ```
 
 Create TinyStories replay:
@@ -57,12 +57,12 @@ Mix local sources:
 
 ```bash
 python scripts/mix_sft_sources.py \
-  --source everyday=/mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/everyday_single_sft_v0_4.jsonl:cap=1500 \
-  --source dolly_lite=/mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/dolly_lite_sft_v0_4.jsonl:cap=2500 \
-  --source xiaomi=/mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_1000_seeded.jsonl:cap=800 \
+  --source everyday=../sft-examples/public_converted/everyday_single_sft_v0_4.jsonl:cap=1500 \
+  --source dolly_lite=../sft-examples/public_converted/dolly_lite_sft_v0_4.jsonl:cap=2500 \
+  --source xiaomi=../sft-examples/raw/sft_1000_seeded.jsonl:cap=800 \
   --source replay=data/xiaomi/processed/replay/tinystories_replay_sft_v0_4.jsonl:cap=1200 \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/mixed_lite_replay_v0_4.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/mixed_lite_replay_v0_4_manifest.json \
+  --out ../sft-examples/public_converted/mixed_lite_replay_v0_4.jsonl \
+  --manifest ../sft-examples/manifests/mixed_lite_replay_v0_4_manifest.json \
   --seed 1337
 ```
 
@@ -70,7 +70,7 @@ Build filtered train/val splits:
 
 ```bash
 python scripts/build_sft_dataset.py \
-  --raw /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/mixed_lite_replay_v0_4.jsonl \
+  --raw ../sft-examples/public_converted/mixed_lite_replay_v0_4.jsonl \
   --tokenizer data/tokenizers/sarych_bpe_8192_tinystories.json \
   --train-out data/xiaomi/processed/sft/train.jsonl \
   --val-out data/xiaomi/processed/sft/val.jsonl \

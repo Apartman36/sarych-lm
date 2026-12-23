@@ -14,6 +14,8 @@ URLS = {
 
 
 def _download(url: str, output_path: Path, *, force: bool = False) -> None:
+    if not url.startswith("https://"):
+        raise ValueError(f"Only HTTPS download URLs are permitted: {url}")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_path.exists() and output_path.stat().st_size > 0 and not force:
         print(f"Exists, skipping: {output_path} ({output_path.stat().st_size} bytes)")
@@ -38,10 +40,22 @@ def _download(url: str, output_path: Path, *, force: bool = False) -> None:
                     if not chunk:
                         break
                     handle.write(chunk)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 416:
+            part_path.unlink(missing_ok=True)
+            raise RuntimeError(
+                f"Download range rejected (HTTP 416) for {url}. Cleared partial file; re-run to download cleanly."
+            ) from exc
+        raise RuntimeError(
+            f"Download failed for {url} (HTTP {exc.code}). Retry to resume, or use --force to restart: {exc}"
+        ) from exc
     except (urllib.error.URLError, TimeoutError) as exc:
         raise RuntimeError(
             f"Download failed for {url}. Retry with the same command to resume, or use --force to restart: {exc}"
         ) from exc
+    if not part_path.exists() or part_path.stat().st_size == 0:
+        part_path.unlink(missing_ok=True)
+        raise RuntimeError(f"Downloaded empty payload from {url}; refusing to overwrite {output_path}.")
     part_path.replace(output_path)
     print(f"Downloaded: {output_path} ({output_path.stat().st_size} bytes)")
 

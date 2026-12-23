@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SOURCE="${1:-/mnt/c/Users/hustlePC/PycharmProjects/sarych-lm}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE="${1:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 TARGET="${2:-$HOME/projects/sarych-lm}"
 
 mkdir -p "$TARGET"
@@ -26,8 +27,9 @@ echo "Target: $TARGET"
 if command -v rsync >/dev/null 2>&1; then
   rsync -av "${EXCLUDES[@]}" "$SOURCE/" "$TARGET/"
 else
-  echo "rsync is not installed; using cp -a fallback without deleting target files."
+  echo "rsync is not installed; using tar stream fallback without deleting target files."
   tmp_tar="$(mktemp)"
+  trap 'rm -f "$tmp_tar"' EXIT
   tar -C "$SOURCE" \
     --exclude ".venv" \
     --exclude "runs" \

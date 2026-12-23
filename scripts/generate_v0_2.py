@@ -10,9 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sarych.checkpoint import load_checkpoint
-from sarych.config import model_config_from_dict
-from sarych.model import SarychLM
+from sarych.checkpoint import load_model_from_checkpoint
 from sarych.sampling import generate_tokens
 from sarych.tokenizer_bpe import SarychBPETokenizer
 from sarych.utils import choose_device
@@ -27,16 +25,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--temperature", type=float, default=0.9)
     parser.add_argument("--top-k", type=int, default=50)
     parser.add_argument("--device", default="auto")
+    parser.add_argument(
+        "--allow-unsafe-checkpoint",
+        action="store_true",
+        help="Opt in to loading trusted legacy checkpoints that require weights_only=False.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
     device = choose_device(args.device)
-    checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
-    config = checkpoint["config"]
-    model = SarychLM(model_config_from_dict(config)).to(device)
-    load_checkpoint(args.checkpoint, model=model, optimizer=None, map_location=device, restore_rng=False)
+    model, _ = load_model_from_checkpoint(
+        args.checkpoint,
+        map_location=device,
+        allow_unsafe_legacy=args.allow_unsafe_checkpoint,
+    )
 
     tokenizer = SarychBPETokenizer.from_file(args.tokenizer)
     prompt_ids = tokenizer.encode(args.prompt)

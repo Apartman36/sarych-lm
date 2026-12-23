@@ -90,7 +90,7 @@ Completed run summary:
 - Training steps: 10,000
 - Tokens processed: 327,680,000
 - Best validation loss: 1.493360996246338
-- Final train loss: about 5.924356
+- Final train loss: 1.481 per micro-batch (historically logged as 5.924356 before fixing a 4x gradient-accumulation logging multiplier in v0.4.5)
 - Peak CUDA memory: about 3.53 GB
 - Generated text quality: coherent simple English story text
 

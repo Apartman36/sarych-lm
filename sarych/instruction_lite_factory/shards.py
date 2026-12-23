@@ -14,6 +14,8 @@ from sarych.instruction_lite_factory.reports import write_shard_preparation_repo
 
 def _balanced_shard_order(rows: list[dict[str, Any]], *, shard_size: int, rng: random.Random) -> list[list[dict[str, Any]]]:
     """Round-robin by category for balance, then chunk into shards."""
+    if shard_size <= 0:
+        raise ValueError("shard_size must be positive.")
     by_category: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         by_category[str(row["category"])].append(row)

@@ -16,6 +16,9 @@ def audit_sample(
 ) -> dict[str, Any]:
     from sarych.instruction_lite_factory.io_utils import read_jsonl
 
+    if per_category < 0:
+        raise ValueError("per_category must be non-negative.")
+
     input_path = Path(input_path)
     out_path = Path(out_path)
     rows = read_jsonl(input_path)

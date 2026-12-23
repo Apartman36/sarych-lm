@@ -4,8 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sarych-lm"
-version = "0.1.0"
-description = "SARYCH-LM v0.1 synthetic sanity training pipeline"
+version = "0.4.5"
+description = "From-scratch 30M-parameter PyTorch decoder-only small language model stack"
+readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = [
   "torch",
@@ -14,6 +16,14 @@ dependencies = [
   "tqdm",
   "tokenizers",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Apartman36/sarych-lm"
+Repository = "https://github.com/Apartman36/sarych-lm"
+Issues = "https://github.com/Apartman36/sarych-lm/issues"
+
+[tool.setuptools.packages.find]
+include = ["sarych*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

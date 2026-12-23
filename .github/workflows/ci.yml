@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile all Python modules
+        run: |
+          python3 - <<'EOF'
+          import pathlib, py_compile
+          files = sorted(
+              p for root in ("sarych", "scripts", "tests")
+              for p in pathlib.Path(root).rglob("*.py")
+          )
+          for path in files:
+              py_compile.compile(str(path), doraise=True)
+          print(f"py_compile passed for {len(files)} Python files")
+          EOF
+      - name: Run pure-Python hardening tests (no ML deps)
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -m unittest discover -s tests -p "test_hardening_pure.py" -v
+      - name: Install CPU test dependencies
+        run: |
+          python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
+          python3 -m pip install --quiet numpy pyyaml tqdm tokenizers pytest
+      - name: Run full pytest suite on CPU
+        run: python3 -m pytest -q
