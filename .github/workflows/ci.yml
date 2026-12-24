@@ -42,6 +42,6 @@ jobs:
       - name: Install CPU test dependencies
         run: |
           python3 -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
-          python3 -m pip install --quiet numpy pyyaml tqdm tokenizers pytest
+          python3 -m pip install --quiet numpy pyyaml tqdm "tokenizers>=0.20,<1" pytest
       - name: Run full pytest suite on CPU
         run: python3 -m pytest -q
