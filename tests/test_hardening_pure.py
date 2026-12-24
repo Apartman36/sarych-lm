@@ -68,7 +68,9 @@ class TestRepositoryIntegrityAndHygiene(unittest.TestCase):
                 files.extend(
                     p
                     for p in folder_path.rglob("*")
-                    if p.is_file() and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pyo"}
+                    if p.is_file()
+                    and "__pycache__" not in p.parts
+                    and p.suffix.lower() not in {".pyc", ".pyo", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico"}
                 )
         for path in files:
             text = path.read_text(encoding="utf-8")
