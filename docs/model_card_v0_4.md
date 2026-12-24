@@ -35,7 +35,7 @@ The tokenizer vocabulary is not expanded in this pass. The markers `<|user|>` an
 Expected SFT data comes from manually generated Xiaomi synthetic instruction examples. Generation lives outside this repository at:
 
 ```text
-C:\Users\hustlePC\PycharmProjects\sft-examples
+../sft-examples
 ```
 
 SARYCH-LM imports filtered data into ignored local paths under `data/xiaomi/`.

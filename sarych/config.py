@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from sarych.model import SarychConfig
+if TYPE_CHECKING:
+    from sarych.model import SarychConfig
 
 
 def load_yaml_config(path: str | Path) -> dict[str, Any]:
@@ -23,6 +24,8 @@ def save_yaml_config(config: dict[str, Any], path: str | Path) -> None:
 
 
 def model_config_from_dict(config: dict[str, Any]) -> SarychConfig:
+    from sarych.model import SarychConfig
+
     model_data = deepcopy(config["model"])
     return SarychConfig(**model_data)
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import random
 import re
 import string
@@ -9,12 +10,18 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import torch
+try:
+    import torch
+except ImportError:  # pragma: no cover - optional in pure-Python environments
+    torch = None  # type: ignore[assignment]
 
-from sarych.tokenizer_bpe import SarychBPETokenizer
 from sarych.utils import ensure_dir, get_git_commit
+
+if TYPE_CHECKING:
+    import torch as torch_types
+    from sarych.tokenizer_bpe import SarychBPETokenizer
 
 USER_MARKER = "<|user|>"
 ASSISTANT_MARKER = "<|assistant|>"
@@ -85,7 +92,9 @@ def validate_scored_sft_row(row: Any) -> ValidationResult:
     if not isinstance(row["scores"], dict):
         return ValidationResult(False, "invalid_scores")
     for name, value in row["scores"].items():
-        if not isinstance(name, str) or not isinstance(value, (int, float)):
+        if not isinstance(name, str) or isinstance(value, bool) or not isinstance(value, (int, float)):
+            return ValidationResult(False, "invalid_score_value")
+        if not math.isfinite(float(value)):
             return ValidationResult(False, "invalid_score_value")
     if not isinstance(row["judge"], dict):
         return ValidationResult(False, "invalid_judge")
@@ -132,6 +141,8 @@ class SFTJsonlDataset:
     ) -> None:
         self.path = Path(path)
         self.tokenizer = tokenizer
+        if max_seq_len <= 0:
+            raise ValueError("max_seq_len must be positive.")
         self.max_seq_len = max_seq_len
         self.rng = random.Random(seed)
         self.pad_id = tokenizer.token_to_id("<|pad|>")
@@ -161,7 +172,11 @@ class SFTJsonlDataset:
         if state and "rng_state" in state:
             self.rng.setstate(state["rng_state"])
 
-    def get_batch(self, *, batch_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+    def get_batch(self, *, batch_size: int, device: torch_types.device) -> tuple[torch_types.Tensor, torch_types.Tensor]:
+        if torch is None:
+            raise RuntimeError("PyTorch is required for SFTJsonlDataset.get_batch().")
+        if batch_size <= 0:
+            raise ValueError("batch_size must be positive.")
         input_batch: list[list[int]] = []
         label_batch: list[list[int]] = []
         for _ in range(batch_size):
@@ -282,14 +297,19 @@ def _output_dedup_key(row: dict[str, Any]) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
-def _instruction_tokens(row: dict[str, Any]) -> set[str]:
-    return set(re.findall(r"[a-z]+", str(row["instruction"]).lower()))
+def _instruction_tokens(row: dict[str, Any]) -> frozenset[str]:
+    return frozenset(re.findall(r"[a-z]+", str(row["instruction"]).lower()))
 
 
-def _is_near_duplicate_instruction(row: dict[str, Any], seen_instructions: list[set[str]]) -> bool:
+def _is_near_duplicate_instruction(
+    row: dict[str, Any],
+    seen_instructions: set[frozenset[str]] | list[set[str]],
+) -> bool:
     tokens = _instruction_tokens(row)
     if len(tokens) < 4:
         return False
+    if isinstance(seen_instructions, set):
+        return tokens in seen_instructions
     for seen in seen_instructions:
         union = tokens | seen
         if union and len(tokens & seen) / len(union) >= 1.0:
@@ -397,6 +417,12 @@ def build_sft_splits(
 ) -> dict[str, Any]:
     if replay_dedup_mode not in {"output_hash", "none"}:
         raise ValueError(f"Unsupported replay_dedup_mode: {replay_dedup_mode}")
+    if not (0.0 <= val_ratio < 1.0):
+        raise ValueError("val_ratio must be in [0.0, 1.0).")
+    if max_seq_len <= 0:
+        raise ValueError("max_seq_len must be positive.")
+
+    from sarych.tokenizer_bpe import SarychBPETokenizer
 
     raw_path = Path(raw_path)
     tokenizer_path = Path(tokenizer_path)
@@ -415,7 +441,7 @@ def build_sft_splits(
     seen_hashes: set[str] = set()
     seen_trusted_ids: set[str] = set()
     seen_replay_output_hashes: set[str] = set()
-    seen_instruction_sets: list[set[str]] = []
+    seen_instruction_sets: set[frozenset[str]] = set()
     accepted_by_source: Counter[str] = Counter()
     rejected_by_source: Counter[str] = Counter()
     accepted_by_task_type: Counter[str] = Counter()
@@ -483,13 +509,14 @@ def build_sft_splits(
                 reject("filtered", row, content.reason or "filtered", content.detail)
                 continue
 
+        replay_key: str | None = None
+        key: str | None = None
         if is_replay and keep_replay_duplicates:
             if replay_dedup_mode == "output_hash":
                 replay_key = _output_dedup_key(row)
                 if replay_key in seen_replay_output_hashes:
                     reject("duplicates", row, "duplicate")
                     continue
-                seen_replay_output_hashes.add(replay_key)
         else:
             key = _dedup_key(row)
             duplicate_id = is_trusted and str(row["id"]) in seen_trusted_ids
@@ -503,12 +530,18 @@ def build_sft_splits(
             reject("filtered", row, score_result.reason or "score_filtered", score_result.detail)
             continue
 
-        if not (is_replay and keep_replay_duplicates):
-            seen_hashes.add(key)
+        if is_replay and keep_replay_duplicates:
+            if replay_key is not None:
+                seen_replay_output_hashes.add(replay_key)
+        else:
+            if key is not None:
+                seen_hashes.add(key)
             if is_trusted:
                 seen_trusted_ids.add(str(row["id"]))
             else:
-                seen_instruction_sets.append(_instruction_tokens(row))
+                instr_tokens = _instruction_tokens(row)
+                if len(instr_tokens) >= 4:
+                    seen_instruction_sets.add(instr_tokens)
         accepted_by_source[str(row["source"])] += 1
         accepted_by_task_type[str(row["task_type"])] += 1
         accepted_by_category[_row_category(row)] += 1

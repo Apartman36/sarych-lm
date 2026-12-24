@@ -6,7 +6,7 @@ from typing import Any
 
 from scripts.validate_instruction_lite_sft import Strictness, validate_instruction_lite_sft
 
-from sarych.instruction_lite_factory.io_utils import read_jsonl, write_json
+from sarych.instruction_lite_factory.io_utils import write_json
 from sarych.instruction_lite_factory.paths import factory_layout
 from sarych.instruction_lite_factory.reports import aggregate_validation, write_validation_summary_report
 
@@ -49,7 +49,7 @@ def validate_shards(
             manifest_path,
             strictness=strictness,
         )
-        input_rows = len(read_jsonl(raw_path))
+        input_rows = int(manifest.get("total_rows", manifest["accepted_rows"] + manifest["rejected_rows"]))
         shard_results.append(
             {
                 "shard_id": shard_id,

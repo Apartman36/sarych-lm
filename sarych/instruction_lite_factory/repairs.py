@@ -24,7 +24,12 @@ def make_repair_pack(
     round_number: int = 1,
 ) -> dict[str, Any]:
     factory_dir = Path(factory_dir)
+    if max_per_shard <= 0:
+        raise ValueError("max_per_shard must be positive.")
+    if round_number <= 0:
+        raise ValueError("round_number must be positive.")
     layout = factory_layout(factory_dir)
+    seeds_by_id = _load_seeds_index(layout)
     round_dir = _repair_round_dir(factory_dir, round_number)
     seeds_dir = round_dir / "seeds"
     prompts_dir = round_dir / "prompts"
@@ -43,9 +48,11 @@ def make_repair_pack(
         limited = rejected_rows[:max_per_shard]
         repair_rows: list[dict[str, Any]] = []
         for item in limited:
-            record = item.get("record") or {}
+            raw_record = item.get("record")
+            record = raw_record if isinstance(raw_record, dict) else {}
             seed_id = item.get("seed_id") or record.get("seed_id")
-            category = item.get("category") or (record.get("metadata") or {}).get("category")
+            metadata = record.get("metadata")
+            category = item.get("category") or (metadata.get("category") if isinstance(metadata, dict) else None)
             repair_rows.append(
                 {
                     "repair_id": f"repair_{round_number}_{repair_index:04d}_{len(repair_rows)+1:03d}",
@@ -54,8 +61,8 @@ def make_repair_pack(
                     "category": category,
                     "rejection_reason": item.get("reason"),
                     "rejection_detail": item.get("detail"),
-                    "original_seed": _lookup_seed(layout, seed_id),
-                    "rejected_record": record,
+                    "original_seed": seeds_by_id.get(str(seed_id)) if seed_id else None,
+                    "rejected_record": raw_record if raw_record is not None else {},
                     "fix_instructions": _fix_hint(str(item.get("reason")), str(category)),
                 }
             )
@@ -97,14 +104,16 @@ def make_repair_pack(
     return manifest
 
 
-def _lookup_seed(layout: dict[str, Path], seed_id: str | None) -> dict[str, Any] | None:
-    if not seed_id:
-        return None
-    for seed_file in layout["shards_seeds"].glob("shard_*.jsonl"):
+def _load_seeds_index(layout: dict[str, Path]) -> dict[str, dict[str, Any]]:
+    index: dict[str, dict[str, Any]] = {}
+    if not layout["shards_seeds"].exists():
+        return index
+    for seed_file in sorted(layout["shards_seeds"].glob("shard_*.jsonl")):
         for row in read_jsonl(seed_file):
-            if row.get("id") == seed_id:
-                return row
-    return None
+            seed_id = row.get("id")
+            if seed_id is not None:
+                index[str(seed_id)] = row
+    return index
 
 
 def _fix_hint(reason: str | None, category: str | None) -> str:
@@ -155,7 +164,7 @@ def validate_repairs(
             manifest_path,
             strictness=strictness,
         )
-        input_rows = len(read_jsonl(raw_path))
+        input_rows = int(manifest.get("total_rows", manifest["accepted_rows"] + manifest["rejected_rows"]))
         shard_results.append(
             {
                 "shard_id": shard_id,

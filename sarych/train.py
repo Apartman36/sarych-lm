@@ -50,6 +50,8 @@ def estimate_loss(
     device: torch.device,
     autocast_context,
 ) -> float:
+    if eval_iters <= 0:
+        raise ValueError("eval_iters must be positive.")
     model.eval()
     losses = []
     for _ in range(eval_iters):
@@ -149,6 +151,7 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
                 optimizer=optimizer,
                 map_location=device,
                 strict_rng_restore=bool(train_config.get("strict_rng_restore", True)),
+                allow_unsafe_legacy=bool(train_config.get("allow_unsafe_legacy_checkpoint", False)),
             )
             start_step = int(metadata["step"])
             best_val_loss = metadata.get("best_val_loss")
@@ -170,14 +173,25 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
         setattr(model, "config", raw_model.config)
 
     logger = JsonlLogger(paths["log_path"])
-    meter = ThroughputMeter()
     max_steps = int(train_config["max_steps"])
     micro_batch_size = int(train_config["micro_batch_size"])
     grad_accumulation_steps = int(train_config["grad_accumulation_steps"])
+    eval_every = int(train_config["eval_every"])
+    log_every = int(train_config["log_every"])
+    sample_every = int(train_config["sample_every"])
+    checkpoint_every = int(train_config["checkpoint_every"])
+    if max_steps < 0:
+        raise ValueError("train.max_steps must be non-negative.")
+    if micro_batch_size <= 0 or grad_accumulation_steps <= 0:
+        raise ValueError("train.micro_batch_size and train.grad_accumulation_steps must be positive.")
+    if min(eval_every, log_every, sample_every, checkpoint_every) <= 0:
+        raise ValueError("eval_every, log_every, sample_every, and checkpoint_every must be positive.")
     tokens_per_step = micro_batch_size * dataset_block_size * grad_accumulation_steps
+    meter = ThroughputMeter(initial_tokens=start_step * tokens_per_step)
     running_loss = 0.0
     steps_since_log = 0
     last_checkpoint_path: Path | None = None
+    completed_step = start_step
 
     model.train()
     try:
@@ -195,11 +209,12 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
                     _, loss = model(x, y)
                     loss = loss / grad_accumulation_steps
                 loss.backward()
-                loss_accum += float(loss.detach().cpu()) * grad_accumulation_steps
+                loss_accum += float(loss.detach().cpu())
 
             if float(train_config["grad_clip"]) > 0:
                 torch.nn.utils.clip_grad_norm_(raw_model.parameters(), float(train_config["grad_clip"]))
             optimizer.step()
+            completed_step = step
 
             running_loss += loss_accum
             steps_since_log += 1
@@ -207,7 +222,8 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
             scheduler_state = {"last_lr": lr, "last_step": step}
 
             val_loss = None
-            if step % int(train_config["eval_every"]) == 0 or step == max_steps:
+            new_best = False
+            if step % eval_every == 0 or step == max_steps:
                 val_loss = estimate_loss(
                     model,
                     val_data,
@@ -218,8 +234,9 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
                 )
                 if best_val_loss is None or val_loss < best_val_loss:
                     best_val_loss = val_loss
+                    new_best = True
 
-            if step % int(train_config["log_every"]) == 0 or step == max_steps:
+            if step % log_every == 0 or step == max_steps:
                 tokens_per_sec, elapsed = meter.update(tokens_processed)
                 train_loss = running_loss / max(1, steps_since_log)
                 record = {
@@ -240,7 +257,7 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
                 running_loss = 0.0
                 steps_since_log = 0
 
-            if step % int(train_config["sample_every"]) == 0 or step == max_steps:
+            if step % sample_every == 0 or step == max_steps:
                 if tokenizer is None:
                     prompt = torch.zeros((1, min(8, model.config.block_size)), dtype=torch.long, device=device)
                 else:
@@ -262,9 +279,9 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
                 sample_path.write_text(sample_text + "\n", encoding="utf-8")
                 model.train()
 
-            should_checkpoint = step % int(train_config["checkpoint_every"]) == 0 or step == max_steps
+            should_checkpoint = step % checkpoint_every == 0 or step == max_steps
+            save_best_enabled = bool(train_config.get("save_best", True))
             if should_checkpoint:
-                is_best = bool(train_config.get("save_best", True)) and val_loss is not None and val_loss == best_val_loss
                 last_checkpoint_path = save_checkpoint(
                     checkpoint_dir=paths["checkpoint_dir"],
                     model=raw_model,
@@ -274,9 +291,25 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
                     best_val_loss=best_val_loss,
                     config=config,
                     parameter_count=parameter_count,
-                    is_best=is_best,
+                    is_best=save_best_enabled and new_best,
                     environment={"device": str(device), "dtype": str(dtype), "bf16_autocast": use_bf16_autocast},
                     extra_state={"train_data": train_data.state_dict(), "val_data": val_data.state_dict()},
+                )
+            elif save_best_enabled and new_best:
+                save_checkpoint(
+                    checkpoint_dir=paths["checkpoint_dir"],
+                    model=raw_model,
+                    optimizer=optimizer,
+                    scheduler_state=scheduler_state,
+                    step=step,
+                    best_val_loss=best_val_loss,
+                    config=config,
+                    parameter_count=parameter_count,
+                    is_best=True,
+                    environment={"device": str(device), "dtype": str(dtype), "bf16_autocast": use_bf16_autocast},
+                    extra_state={"train_data": train_data.state_dict(), "val_data": val_data.state_dict()},
+                    write_step_file=False,
+                    write_latest=False,
                 )
     except KeyboardInterrupt:
         print("Interrupted. Saving checkpoint before exit.")
@@ -285,7 +318,7 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
             model=raw_model,
             optimizer=optimizer,
             scheduler_state=scheduler_state,
-            step=max(start_step, scheduler_state.get("last_step", start_step)),
+            step=completed_step,
             best_val_loss=best_val_loss,
             config=config,
             parameter_count=parameter_count,
@@ -295,7 +328,7 @@ def train_from_config(config: dict[str, Any]) -> dict[str, Any]:
         )
 
     return {
-        "final_step": max_steps,
+        "final_step": completed_step,
         "best_val_loss": best_val_loss,
         "last_checkpoint_path": str(last_checkpoint_path) if last_checkpoint_path is not None else None,
         "log_path": paths["log_path"],

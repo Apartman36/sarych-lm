@@ -10,9 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sarych.checkpoint import load_checkpoint
-from sarych.config import model_config_from_dict
-from sarych.model import SarychLM
+from sarych.checkpoint import load_model_from_checkpoint
 from sarych.sampling import decode_token_ids, generate_tokens
 from sarych.utils import choose_device, choose_dtype
 
@@ -24,17 +22,23 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-new-tokens", type=int, default=80)
     parser.add_argument("--temperature", type=float, default=0.9)
     parser.add_argument("--top-k", type=int, default=50)
+    parser.add_argument(
+        "--allow-unsafe-checkpoint",
+        action="store_true",
+        help="Opt in to loading trusted legacy checkpoints that require weights_only=False.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    raw = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
-    config = raw["config"]
     device = choose_device(args.device)
     _, use_bf16_autocast = choose_dtype(device, "auto")
-    model = SarychLM(model_config_from_dict(config)).to(device)
-    load_checkpoint(args.checkpoint, model=model, map_location=device, restore_rng=False)
+    model, _ = load_model_from_checkpoint(
+        args.checkpoint,
+        map_location=device,
+        allow_unsafe_legacy=args.allow_unsafe_checkpoint,
+    )
     prompt = torch.zeros((1, min(8, model.config.block_size)), dtype=torch.long, device=device)
     if use_bf16_autocast:
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16):

@@ -23,7 +23,7 @@ def write_shard_preparation_report(path: Path, manifest: dict[str, Any]) -> None
     ]
     for shard in manifest["shards"]:
         lines.append(
-            f"- `{shard['shard_id']}`: {shard['row_count']} rows — "
+            f"- `{shard['shard_id']}`: {shard['row_count']} rows: "
             + ", ".join(f"{k}={v}" for k, v in shard["category_counts"].items())
         )
     lines.extend(["", "## Next step", "Hand each `shards/prompts/*_prompt.md` to OpenCode/Xiaomi, then place outputs in `shards/raw/`."])
@@ -70,7 +70,7 @@ def write_validation_summary_report(
     else:
         lines.append("- Low acceptance: revise teacher prompts, run repair pack, or calibrate validator strictness.")
     if worst and worst[0][0] < 40:
-        lines.append(f"- Worst shard: `{worst[0][1]}` ({worst[0][0]:.1f}%) — regenerate or repair.")
+        lines.append(f"- Worst shard: `{worst[0][1]}` ({worst[0][0]:.1f}%): regenerate or repair.")
     reasons = summary.get("rejection_reasons", {})
     if reasons.get("near_duplicate_output", 0) + reasons.get("duplicate_instruction_output", 0) > 20:
         lines.append("- High duplicates: tighten prompt diversity requirements.")

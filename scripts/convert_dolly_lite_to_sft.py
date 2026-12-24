@@ -265,9 +265,8 @@ def convert_dolly_lite(
 
 
 def _external_default(relative_path: str) -> str:
-    if os.name == "nt":
-        return str(Path(r"C:\Users\hustlePC\PycharmProjects\sft-examples") / relative_path)
-    return str(Path("/mnt/c/Users/hustlePC/PycharmProjects/sft-examples") / relative_path)
+    base = Path(os.environ.get("SARYCH_SFT_DIR", "../sft-examples"))
+    return str(base / relative_path)
 
 
 def parse_args() -> argparse.Namespace:

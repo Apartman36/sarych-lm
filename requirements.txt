@@ -3,4 +3,4 @@ numpy
 pyyaml
 tqdm
 pytest
-tokenizers
+tokenizers>=0.20,<1

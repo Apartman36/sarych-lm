@@ -13,15 +13,15 @@ The first OpenCode pass generated **1500 rows** in a single prompt. Only **284**
 | weak_reasoning | 46 |
 | identity_fail | 47 |
 
-A monolithic prompt encourages repeated openings, similar story shapes, and length drift. Manual review also showed **false rejects** (valid short lists, safe medicine refusals, causal explanations without the word “because”). v0.4.5 fixes validation calibration and replaces one-shot generation with a **shard-based factory**.
+A monolithic prompt encourages repeated openings, similar story shapes, and length drift. Manual review also showed **false rejects** (valid short lists, safe medicine refusals, causal explanations without the word "because"). v0.4.5 fixes validation calibration and replaces one-shot generation with a **shard-based factory**.
 
 ## Why shard-based generation is better
 
-- **50–100 seeds per prompt** — easier for the teacher to follow rules.
-- **Category-aware instructions** — only rules for categories present in the shard.
-- **Explicit Windows output paths** — place files where the factory expects them.
-- **Per-shard validation reports** — see which shards/categories need repair.
-- **Repair packs** — rejected rows get targeted rewrite prompts with the rejection reason.
+- **50-100 seeds per prompt**: easier for the teacher to follow rules.
+- **Category-aware instructions**: only rules for categories present in the shard.
+- **Explicit output paths**: place files where the factory expects them.
+- **Per-shard validation reports**: see which shards/categories need repair.
+- **Repair packs**: rejected rows get targeted rewrite prompts with the rejection reason.
 
 ## Factory layout
 
@@ -56,18 +56,18 @@ All subcommands live in `scripts/run_instruction_lite_factory.py`.
 
 ```bash
 python scripts/run_instruction_lite_factory.py prepare-shards \
-  --seeds C:\Users\hustlePC\PycharmProjects\sft-examples\seeds\instruction_lite_v0_4_seeds.jsonl \
-  --out-dir C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4 \
+  --seeds ../sft-examples/seeds/instruction_lite_v0_4_seeds.jsonl \
+  --out-dir ../sft-examples/factory/instruction_lite_v0_4 \
   --shard-size 100 \
   --seed 1337
 ```
 
-Pilot (3 × 50):
+Pilot (3 x 50):
 
 ```bash
 python scripts/run_instruction_lite_factory.py prepare-shards \
-  --seeds C:\Users\hustlePC\PycharmProjects\sft-examples\seeds\instruction_lite_v0_4_seeds.jsonl \
-  --out-dir C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4_pilot \
+  --seeds ../sft-examples/seeds/instruction_lite_v0_4_seeds.jsonl \
+  --out-dir ../sft-examples/factory/instruction_lite_v0_4_pilot \
   --shard-size 50 \
   --seed 1337
 ```
@@ -78,16 +78,16 @@ Take only the first three prompt files if you want a minimal pilot.
 
 For each `shards/prompts/shard_XXXX_prompt.md`:
 
-1. Open the prompt in OpenCode (Windows).
-2. Let the teacher write **only** to the path shown in the prompt, e.g.  
-   `C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4\shards\raw\shard_0001.jsonl`
+1. Open the prompt in your external teacher workflow.
+2. Let the teacher write **only** to the path shown in the prompt, e.g.
+   `../sft-examples/factory/instruction_lite_v0_4/shards/raw/shard_0001.jsonl`
 3. One JSON object per line, no markdown fences.
 
 ### 3. Validate shards
 
 ```bash
 python scripts/run_instruction_lite_factory.py validate-shards \
-  --factory-dir C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4 \
+  --factory-dir ../sft-examples/factory/instruction_lite_v0_4 \
   --strictness standard
 ```
 
@@ -99,7 +99,7 @@ Strictness: `strict` | `standard` (default) | `lenient` (exploration only).
 
 ```bash
 python scripts/run_instruction_lite_factory.py make-repair-pack \
-  --factory-dir C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4 \
+  --factory-dir ../sft-examples/factory/instruction_lite_v0_4 \
   --max-per-shard 50 \
   --round 1
 ```
@@ -110,7 +110,7 @@ Hand `repairs/round_1/prompts/*_prompt.md` to the teacher; outputs go to `repair
 
 ```bash
 python scripts/run_instruction_lite_factory.py validate-repairs \
-  --factory-dir C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4 \
+  --factory-dir ../sft-examples/factory/instruction_lite_v0_4 \
   --round 1 \
   --strictness standard
 ```
@@ -119,17 +119,17 @@ python scripts/run_instruction_lite_factory.py validate-repairs \
 
 ```bash
 python scripts/run_instruction_lite_factory.py merge-accepted \
-  --factory-dir C:\Users\hustlePC\PycharmProjects\sft-examples\factory\instruction_lite_v0_4 \
-  --out C:\Users\hustlePC\PycharmProjects\sft-examples\processed\instruction_lite_v0_4_factory_accepted.jsonl \
-  --manifest C:\Users\hustlePC\PycharmProjects\sft-examples\manifests\instruction_lite_v0_4_factory_manifest.json
+  --factory-dir ../sft-examples/factory/instruction_lite_v0_4 \
+  --out ../sft-examples/processed/instruction_lite_v0_4_factory_accepted.jsonl \
+  --manifest ../sft-examples/manifests/instruction_lite_v0_4_factory_manifest.json
 ```
 
 ### 7. Audit sample
 
 ```bash
 python scripts/run_instruction_lite_factory.py audit-sample \
-  --input C:\Users\hustlePC\PycharmProjects\sft-examples\processed\instruction_lite_v0_4_factory_accepted.jsonl \
-  --out C:\Users\hustlePC\PycharmProjects\sft-examples\reports\instruction_lite_v0_4_audit_sample.md \
+  --input ../sft-examples/processed/instruction_lite_v0_4_factory_accepted.jsonl \
+  --out ../sft-examples/reports/instruction_lite_v0_4_audit_sample.md \
   --per-category 5 \
   --seed 1337
 ```
@@ -148,13 +148,13 @@ After acceptance looks good: `make_v0_4_instruction_lite_mix.py` → `build_sft_
 
 Category-specific improvements in `scripts/validate_instruction_lite_sft.py`:
 
-- **simple_list** — short outputs OK if ≥ 2 list markers/items
-- **simple_qa** — very short direct answers OK
-- **summarization_rewrite** — min 5 words (standard)
-- **simple_explanation** — causal via so/helps/turns/makes, not only “because”
-- **simple_reasoning** — practical reasoning (“keeps you warm”)
-- **safety_refusal** — “medicine” allowed in safe grown-up redirect
-- **identity_chat** — broader I/me/helper/friend patterns
-- **near_duplicate_output** — softer for story categories; lenient mode warns instead of rejecting
+- **simple_list**: short outputs OK if >= 2 list markers/items
+- **simple_qa**: very short direct answers OK
+- **summarization_rewrite**: min 5 words (standard)
+- **simple_explanation**: causal via so/helps/turns/makes, not only "because"
+- **simple_reasoning**: practical reasoning ("keeps you warm")
+- **safety_refusal**: "medicine" allowed in safe grown-up redirect
+- **identity_chat**: broader I/me/helper/friend patterns
+- **near_duplicate_output**: softer for story categories; lenient mode warns instead of rejecting
 
 Do not commit generated JSONL, factory outputs, checkpoints, or runs.

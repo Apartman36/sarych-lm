@@ -5,7 +5,7 @@
 Generation stays outside SARYCH-LM. The external generation folder is:
 
 ```text
-C:\Users\hustlePC\PycharmProjects\sft-examples
+../sft-examples
 ```
 
 Expected layout:
@@ -102,7 +102,7 @@ Generate a 1000-row seed file:
 
 ```bash
 python scripts/make_sft_seed_prompts.py \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/seeds/sft_seeds_1000.jsonl \
+  --out ../sft-examples/seeds/sft_seeds_1000.jsonl \
   --count 1000 \
   --start-id 1 \
   --profile v0_4_child_simple \
@@ -118,7 +118,7 @@ python scripts/make_sft_seed_prompts.py \
   --profile v0_4_child_simple \
   --seed 1337 \
   --shard-size 1000 \
-  --out-dir /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/seeds/shards
+  --out-dir ../sft-examples/seeds/shards
 ```
 
 Use `prompts/xiaomi_sft_from_seeds_v1.md` as the manual OpenCode/Xiaomi prompt template for each seed shard. The template requires strict JSONL, no web browsing, preserved `target_sft_id`, preserved `task_type`, and one final SFT row per seed row.
@@ -127,25 +127,25 @@ After manual generation, merge raw shards:
 
 ```bash
 python scripts/merge_sft_shards.py \
-  --input-dir /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/shards \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_10000_seeded.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/sft_10000_seeded_merge_manifest.json
+  --input-dir ../sft-examples/raw/shards \
+  --out ../sft-examples/raw/sft_10000_seeded.jsonl \
+  --manifest ../sft-examples/manifests/sft_10000_seeded_merge_manifest.json
 ```
 
 Analyze the raw merged file before building filtered splits:
 
 ```bash
 python scripts/analyze_sft_jsonl.py \
-  /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_10000_seeded.jsonl \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/sft_10000_seeded_analysis.json
+  ../sft-examples/raw/sft_10000_seeded.jsonl \
+  --out ../sft-examples/manifests/sft_10000_seeded_analysis.json
 ```
 
 ## Import Command
 
 ```bash
 python scripts/build_sft_dataset.py \
-  --raw /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_10000_seeded.jsonl \
-  --scored /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/scored/sft_10000_scores.jsonl \
+  --raw ../sft-examples/raw/sft_10000_seeded.jsonl \
+  --scored ../sft-examples/scored/sft_10000_scores.jsonl \
   --tokenizer data/tokenizers/sarych_bpe_8192_tinystories.json \
   --train-out data/xiaomi/processed/sft/train.jsonl \
   --val-out data/xiaomi/processed/sft/val.jsonl \
@@ -166,7 +166,7 @@ python scripts/diagnose_sft_v0_4.py \
   --tokenizer data/tokenizers/sarych_bpe_8192_tinystories.json \
   --base-checkpoint runs/v0_3_30m_tinystories_base/checkpoints/checkpoint_latest.pt \
   --max-seq-len 512 \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/sft_diagnostics.json
+  --out ../sft-examples/manifests/sft_diagnostics.json
 ```
 
 ## v0.4.2 Lite Replay Workflow
@@ -179,10 +179,10 @@ The short form is:
 python scripts/convert_dolly_lite_to_sft.py
 python scripts/make_tinystories_replay_sft.py --count 1000 --tokenizer data/tokenizers/sarych_bpe_8192_tinystories.json
 python scripts/mix_sft_sources.py \
-  --source everyday=/mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/everyday_single_sft_v0_4.jsonl:cap=1500 \
-  --source dolly_lite=/mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/dolly_lite_sft_v0_4.jsonl:cap=2500 \
-  --source xiaomi=/mnt/c/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_1000_seeded.jsonl:cap=800 \
+  --source everyday=../sft-examples/public_converted/everyday_single_sft_v0_4.jsonl:cap=1500 \
+  --source dolly_lite=../sft-examples/public_converted/dolly_lite_sft_v0_4.jsonl:cap=2500 \
+  --source xiaomi=../sft-examples/raw/sft_1000_seeded.jsonl:cap=800 \
   --source replay=data/xiaomi/processed/replay/tinystories_replay_sft_v0_4.jsonl:cap=1200 \
-  --out /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/public_converted/mixed_lite_replay_v0_4.jsonl \
-  --manifest /mnt/c/Users/hustlePC/PycharmProjects/sft-examples/manifests/mixed_lite_replay_v0_4_manifest.json
+  --out ../sft-examples/public_converted/mixed_lite_replay_v0_4.jsonl \
+  --manifest ../sft-examples/manifests/mixed_lite_replay_v0_4_manifest.json
 ```

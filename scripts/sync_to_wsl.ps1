@@ -36,14 +36,14 @@ Write-Host "Source: $Source"
 Write-Host "WSL source: $sourceWsl"
 Write-Host "WSL target: $Target"
 
-wsl bash -lc "mkdir -p '$Target'"
-$hasRsync = wsl bash -lc "command -v rsync >/dev/null 2>&1; echo `$?"
+wsl -- bash -lc 'mkdir -p "$1"' -- "$Target"
+$hasRsync = wsl -- bash -lc 'command -v rsync >/dev/null 2>&1; echo $?'
 if ($hasRsync.Trim() -eq "0") {
     $excludeText = ($excludeArgs | ForEach-Object { "'" + $_ + "'" }) -join " "
-    wsl bash -lc "rsync -av $excludeText '$sourceWsl/' '$Target/'"
+    wsl -- bash -lc "rsync -av $excludeText `"`$1/`" `"`$2/`"" -- "$sourceWsl" "$Target"
 } else {
     Write-Host "rsync is not installed in WSL; using tar stream fallback without deleting target files."
-    wsl bash -lc "cd '$sourceWsl' && tar --exclude='.venv' --exclude='runs' --exclude='__pycache__' --exclude='.pytest_cache' --exclude='.mypy_cache' --exclude='.ruff_cache' --exclude='.git' --exclude='*.pt' --exclude='*.bin' --exclude='*.npy' --exclude='*.npz' -cf - . | (cd '$Target' && tar -xf -)"
+    wsl -- bash -lc 'cd "$1" && tar --exclude=.venv --exclude=runs --exclude=__pycache__ --exclude=.pytest_cache --exclude=.mypy_cache --exclude=.ruff_cache --exclude=.git --exclude="*.pt" --exclude="*.bin" --exclude="*.npy" --exclude="*.npz" -cf - . | (cd "$2" && tar -xf -)' -- "$sourceWsl" "$Target"
 }
 
 Write-Host ""

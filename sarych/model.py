@@ -23,16 +23,30 @@ class SarychConfig:
     tie_embeddings: bool = True
 
     def __post_init__(self) -> None:
+        if self.vocab_size <= 0:
+            raise ValueError("vocab_size must be positive.")
+        if self.block_size <= 0:
+            raise ValueError("block_size must be positive.")
+        if self.n_layer <= 0:
+            raise ValueError("n_layer must be positive.")
+        if self.n_head <= 0:
+            raise ValueError("n_head must be positive.")
+        if self.n_embd <= 0:
+            raise ValueError("n_embd must be positive.")
+        if self.d_ff <= 0:
+            raise ValueError("d_ff must be positive.")
+        if not (0.0 <= self.dropout < 1.0):
+            raise ValueError("dropout must be in [0.0, 1.0).")
         if self.n_embd % self.n_head != 0:
             raise ValueError("n_embd must be divisible by n_head.")
         if (self.n_embd // self.n_head) % 2 != 0:
             raise ValueError("RoPE requires an even head dimension.")
         if self.norm != "rmsnorm":
-            raise ValueError("v0.1 only supports RMSNorm.")
+            raise ValueError("SarychLM only supports RMSNorm.")
         if self.activation != "swiglu":
-            raise ValueError("v0.1 only supports SwiGLU.")
+            raise ValueError("SarychLM only supports SwiGLU.")
         if self.position_encoding != "rope":
-            raise ValueError("v0.1 only supports RoPE position encoding.")
+            raise ValueError("SarychLM only supports RoPE position encoding.")
 
 
 class RMSNorm(nn.Module):
@@ -42,8 +56,9 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        normed = x * torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)
-        return normed * self.weight
+        x_fp32 = x.float()
+        normed = x_fp32 * torch.rsqrt(x_fp32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return normed.to(dtype=x.dtype) * self.weight
 
 
 class RotaryEmbedding(nn.Module):
@@ -163,6 +178,8 @@ class SarychLM(nn.Module):
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape (batch, time).")
         batch, time = input_ids.shape
+        if time == 0:
+            raise ValueError("input_ids must have non-zero sequence length.")
         if time > self.config.block_size:
             raise ValueError(f"Sequence length {time} exceeds block_size {self.config.block_size}.")
 

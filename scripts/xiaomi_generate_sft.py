@@ -23,7 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Safe Xiaomi SFT generation template. Default is dry-run; it never calls Xiaomi automatically."
     )
-    parser.add_argument("--output", default="C:/Users/hustlePC/PycharmProjects/sft-examples/raw/sft_preview.jsonl")
+    parser.add_argument("--output", default="../sft-examples/raw/sft_preview.jsonl")
     parser.add_argument("--count", type=int, default=3)
     parser.add_argument("--dry-run", action="store_true", default=True)
     parser.add_argument(

@@ -22,6 +22,8 @@ class MemmapTokenDataset:
             raise ValueError("block_size must be positive.")
         if not self.bin_path.exists():
             raise FileNotFoundError(f"Token bin file not found: {self.bin_path}")
+        if self.bin_path.stat().st_size % 2 != 0:
+            raise ValueError(f"Token bin byte size must be a multiple of 2 (uint16): {self.bin_path}")
         self.tokens = np.memmap(self.bin_path, dtype=np.uint16, mode="r")
         if len(self.tokens) <= self.block_size + 1:
             raise ValueError("Token bin must contain more than block_size + 1 tokens.")
@@ -32,6 +34,8 @@ class MemmapTokenDataset:
         self._rng = np.random.default_rng(seed)
 
     def get_batch(self, batch_size: int, device: str | torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+        if int(batch_size) <= 0:
+            raise ValueError("batch_size must be positive.")
         max_start = len(self.tokens) - self.block_size - 1
         starts = self._rng.integers(0, max_start + 1, size=int(batch_size))
         x_np = np.stack([np.asarray(self.tokens[start : start + self.block_size], dtype=np.int64) for start in starts])

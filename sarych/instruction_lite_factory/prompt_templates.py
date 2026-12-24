@@ -229,7 +229,7 @@ def render_repair_prompt(
 ) -> str:
     lines = [
         PROJECT_CONTEXT,
-        f"\n# Repair round {round_number} — shard {repair_index:04d}\n",
+        f"\n# Repair round {round_number} - shard {repair_index:04d}\n",
         "Each seed below was rejected. Rewrite **one fixed row per line** in the output JSONL.",
         "Keep the same `seed_id`, `metadata.category`, and `task_type`. Fix the rejection reason.\n",
         f"## Repair seeds file\n`{seeds_path_windows}`\n",

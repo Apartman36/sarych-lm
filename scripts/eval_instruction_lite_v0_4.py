@@ -577,7 +577,7 @@ def write_strict_report(path: str | Path, strict_rows: list[dict[str, Any]], met
     else:
         lines.append("Do not release this checkpoint as a demo. Build hard-negative correction data before further claims.")
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text("\n".join(lines), encoding="utf-8")
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def write_hard_negative_needs(path: str | Path, strict_rows: list[dict[str, Any]], metrics: dict[str, Any]) -> None:
@@ -618,7 +618,7 @@ def write_hard_negative_needs(path: str | Path, strict_rows: list[dict[str, Any]
             lines.append(f"- {row['id']}: {row['prompt']} ({', '.join(row['flags'])})")
         lines.append("")
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text("\n".join(lines), encoding="utf-8")
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _run_generation(
@@ -633,7 +633,7 @@ def _run_generation(
 ) -> tuple[str, int]:
     cmd = [
         sys.executable,
-        "scripts/generate_instruct_v0_4.py",
+        str(ROOT / "scripts" / "generate_instruct_v0_4.py"),
         "--checkpoint",
         checkpoint,
         "--tokenizer",
@@ -692,7 +692,7 @@ def write_markdown_report(path: str | Path, rows: list[dict[str, Any]], metrics:
             ]
         )
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def run_eval(

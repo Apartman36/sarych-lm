@@ -15,6 +15,10 @@ class SyntheticTokenDataset:
     seed: int = 1337
 
     def __post_init__(self) -> None:
+        if self.vocab_size <= 0:
+            raise ValueError("vocab_size must be positive.")
+        if self.block_size <= 0:
+            raise ValueError("block_size must be positive.")
         if self.total_tokens <= self.block_size + 1:
             raise ValueError("total_tokens must be larger than block_size + 1.")
         self._rng = np.random.default_rng(self.seed)
@@ -55,6 +59,8 @@ class SyntheticTokenDataset:
         return np.concatenate(chunks)[:length]
 
     def get_batch(self, batch_size: int, device: str | torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+        if batch_size <= 0:
+            raise ValueError("batch_size must be positive.")
         max_start = len(self.tokens) - self.block_size - 1
         starts = self._rng.integers(0, max_start + 1, size=batch_size)
         x = torch.stack([self.tokens[start : start + self.block_size] for start in starts])

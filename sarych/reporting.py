@@ -5,13 +5,16 @@ import time
 from pathlib import Path
 from typing import Any
 
-import torch
+try:
+    import torch
+except ImportError:  # pragma: no cover - optional in pure-Python environments
+    torch = None  # type: ignore[assignment]
 
 from sarych.utils import detach_for_json, ensure_dir
 
 
 def cuda_memory_report() -> dict[str, float | None]:
-    if not torch.cuda.is_available():
+    if torch is None or not torch.cuda.is_available():
         return {
             "cuda_memory_allocated_gb": None,
             "cuda_memory_reserved_gb": None,
@@ -37,16 +40,18 @@ class JsonlLogger:
 
 
 class ThroughputMeter:
-    def __init__(self) -> None:
+    def __init__(self, initial_tokens: int = 0) -> None:
+        if initial_tokens < 0:
+            raise ValueError("initial_tokens must be non-negative.")
         self.start_time = time.perf_counter()
         self.last_time = self.start_time
-        self.last_tokens = 0
+        self.last_tokens = int(initial_tokens)
 
     def update(self, tokens_processed: int) -> tuple[float, float]:
         now = time.perf_counter()
         elapsed = now - self.start_time
         delta_time = max(now - self.last_time, 1e-9)
-        delta_tokens = tokens_processed - self.last_tokens
+        delta_tokens = max(0, int(tokens_processed) - self.last_tokens)
         self.last_time = now
-        self.last_tokens = tokens_processed
+        self.last_tokens = int(tokens_processed)
         return delta_tokens / delta_time, elapsed

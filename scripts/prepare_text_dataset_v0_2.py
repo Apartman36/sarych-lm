@@ -108,20 +108,24 @@ def _write_streamed_split(
         np.asarray(write_buffer, dtype=np.uint16).tofile(handle)
         write_buffer = []
 
-    with tmp_path.open("ab") as handle:
-        for segment in _iter_text_with_eot_segments(input_path):
-            ids = tokenizer.encode(segment)
-            if not ids:
-                continue
-            chunk_max = max(ids)
-            if chunk_max >= tokenizer.vocab_size:
-                raise ValueError(f"Token id {chunk_max} exceeds tokenizer vocab size {tokenizer.vocab_size}.")
-            write_buffer.extend(ids)
-            if len(write_buffer) >= flush_threshold:
-                flush(handle)
-            token_count += len(ids)
-            max_token = max(max_token, chunk_max)
-        flush(handle)
+    try:
+        with tmp_path.open("ab") as handle:
+            for segment in _iter_text_with_eot_segments(input_path):
+                ids = tokenizer.encode(segment)
+                if not ids:
+                    continue
+                chunk_max = max(ids)
+                if chunk_max >= tokenizer.vocab_size:
+                    raise ValueError(f"Token id {chunk_max} exceeds tokenizer vocab size {tokenizer.vocab_size}.")
+                write_buffer.extend(ids)
+                if len(write_buffer) >= flush_threshold:
+                    flush(handle)
+                token_count += len(ids)
+                max_token = max(max_token, chunk_max)
+            flush(handle)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
     if token_count <= 0:
         tmp_path.unlink(missing_ok=True)
@@ -156,11 +160,15 @@ def prepare_text_dataset(
     tokenizer_path = Path(tokenizer_path)
     output_dir = Path(output_dir)
     block_size = int(block_size)
+    if block_size <= 0:
+        raise ValueError("block_size must be positive.")
     if not (0.0 < float(val_fraction) < 1.0):
         raise ValueError("val_fraction must be between 0 and 1.")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     tokenizer = SarychBPETokenizer.from_file(tokenizer_path)
+    if tokenizer.vocab_size > 65535:
+        raise ValueError(f"Tokenizer vocab_size {tokenizer.vocab_size} exceeds uint16 limit (65535).")
     min_total_tokens = 2 * (block_size + 2) + 1
 
     if val_input_path is not None:
