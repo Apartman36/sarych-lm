@@ -24,6 +24,8 @@ From-scratch 30M-parameter PyTorch decoder-only small language model stack built
 
 *\*Historically logged as 5.924 before fixing a 4x gradient-accumulation loss-logging bug in v0.4.5.*
 
+![SARYCH-LM training progression and milestone metrics](docs/assets/chart-progression.png)
+
 ## Architecture
 
 - **Core:** Decoder-only Transformer (`sarych/model.py`) with pre-norm FP32-variance RMSNorm, RoPE on Q/K, SwiGLU MLP, Flash/SDPA causal self-attention, and tied input/output embeddings
